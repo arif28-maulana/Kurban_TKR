@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Status Kurban TKRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .glass-card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    </style>
+</head>
+<body class="p-6">
+    <div class="max-w-2xl mx-auto text-center mb-10">
+        <h1 class="text-3xl font-bold text-emerald-400"><i class="fa-solid fa-cow mr-2"></i>Status Pembayaran Kurban X TKR 1</h1>
+        <p class="text-slate-400 mt-2">Target Setoran: <span class="font-bold text-white">Rp 10.000 / Minggu</span></p>
+    </div>
+
+    <div class="max-w-2xl mx-auto glass-card rounded-2xl overflow-hidden">
+        <div id="loader" class="p-10 text-center text-slate-500 italic">Menghubungkan ke database Bendahara...</div>
+        <table class="w-full text-left hidden" id="statusTable">
+            <thead class="bg-slate-800/50 text-slate-400 text-xs uppercase">
+                <tr>
+                    <th class="px-6 py-4">Nama Siswa</th>
+                    <th class="px-6 py-4 text-center">Status Minggu Ini</th>
+                </tr>
+            </thead>
+            <tbody id="studentData" class="divide-y divide-white/5"></tbody>
+        </table>
+    </div>
+
+    <script>
+        // MASUKKAN LINK URL APPSCRIPT KURBAN YANG BARU DI BAWAH INI:
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxnaqmN-PzV8vKv1pCXxjzYhjopBex9kGAh_GorQepjs7theItNrwJRaej1wlcK7IE3Tg/exec';
+        
+        // JANGAN LUPA UPDATE NAMA SISWA LENGKAP DI SINI:
+        const students = [
+  "Abil Azzam",
+  "Aditya Kurniawan",
+  "Ahmad Afriyansyah",
+  "Ahmad Alhafizd Awwabin",
+  "Akhmad Ghiffahri",
+  "Bima Sena Satria Husada",
+  "Deco Reval Prayoga",
+  "Defyan Abdullah Jailani",
+  "Faiz Octa Saputra",
+  "Guntur Winarko",
+  "Hendra Gunawan",
+  "Ikhsan Ghazali Putra Suryana",
+  "Lexi Aditya Pratama",
+  "M. Risky Fadilah",
+  "Marzel",
+  "Maulana Hidayah Tulah",
+  "Mohammad Fardan Dwi Saputra",
+  "Muhamad Ardinata",
+  "Muhamad Arif Maulana",
+  "Muhamad Berlian",
+  "Muhamad Pidin",
+  "Raditya Pitra Nanda",
+  "Rahmat Alif",
+  "Rido Alfarizi",
+  "Willy Herdiansyah",
+  "Yandi Julio"
+]; 
+
+        function getWeekNumber(d) {
+            const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+            const dayNum = date.getUTCDay() || 7;
+            date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+            const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+            return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+        }
+
+        async function fetchStatus() {
+            try {
+                const res = await fetch(SCRIPT_URL);
+                const transactions = await res.json();
+                const now = new Date();
+                const curWeek = getWeekNumber(now);
+                const curYear = now.getFullYear();
+
+                const tbody = document.getElementById('studentData');
+                tbody.innerHTML = students.sort().map(name => {
+                    const paid = transactions.filter(t => t.desc === name && t.type === 'income' && getWeekNumber(new Date(t.date)) === curWeek && new Date(t.date).getFullYear() === curYear)
+                                           .reduce((sum, t) => sum + t.amount, 0);
+                    
+                    // LOGIKA TARGET 10.000 KHUSUS KURBAN
+                    let badge = paid >= 10000 ? '<span class="text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded font-bold">Lunas</span>' : 
+                                (paid > 0 ? `<span class="text-amber-400 bg-amber-500/10 px-2 py-1 rounded font-bold">Dicicil (Rp ${paid.toLocaleString()})</span>` : 
+                                '<span class="text-rose-400 bg-rose-500/10 px-2 py-1 rounded font-bold">Belum Setor</span>');
+
+                    return `<tr class="text-sm"><td class="px-6 py-4">${name}</td><td class="px-6 py-4 text-center">${badge}</td></tr>`;
+                }).join('');
+
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('statusTable').classList.remove('hidden');
+            } catch (error) {
+                document.getElementById('loader').innerHTML = 'Gagal memuat data. Cek koneksi internet.';
+            }
+        }
+
+        fetchStatus();
+    </script>
+</body>
+</html>
